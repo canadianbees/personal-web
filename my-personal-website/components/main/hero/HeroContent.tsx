@@ -65,6 +65,7 @@ const HeroContent = () => {
             alt="Celina Alzenor"
             fill
             sizes="(max-width: 768px) 300px, 540px"
+            quality={90}
             className="object-cover"
             priority
           />
