@@ -1,7 +1,7 @@
 #include "encode.h"
 
 // Opens a decoder for a given stream in the input file.
-AVCodecContext* open_decoder(const AVFormatContext *format_ctx, const int stream_idx) {
+AVCodecContext* open_decoder(const AVFormatContext *format_ctx, const int stream_idx, const int thread_count) {
 
     if (stream_idx < 0) {
         return nullptr;
@@ -16,7 +16,7 @@ AVCodecContext* open_decoder(const AVFormatContext *format_ctx, const int stream
         avcodec_free_context(&ctx);
         return nullptr;
     }
-    ctx->thread_count = 0;  // use all available cores for decoding too
+    ctx->thread_count = thread_count;
     if (avcodec_open2(ctx, codec, nullptr) < 0) {
         avcodec_free_context(&ctx);
         return nullptr;
@@ -25,9 +25,9 @@ AVCodecContext* open_decoder(const AVFormatContext *format_ctx, const int stream
 }
 
 // Opens an H.265 (HEVC) encoder with the given dimensions and quality setting.
-AVCodecContext* open_encoder(const int width, const int height, const int crf) {
+AVCodecContext* open_encoder(const int width, const int height, const int crf, const int thread_count, const AVCodecID codec_id) {
 
-    const AVCodec* codec = avcodec_find_encoder(AV_CODEC_ID_HEVC);
+    const AVCodec* codec = avcodec_find_encoder(codec_id);
     if (!codec) {
         return nullptr;
     }
@@ -36,9 +36,9 @@ AVCodecContext* open_encoder(const int width, const int height, const int crf) {
     ctx->height    = height;
     ctx->pix_fmt   = AV_PIX_FMT_YUV420P;
     ctx->time_base    = (AVRational){1, 60};
-    ctx->thread_count = 0;  // 0 = auto, use all available CPU cores
+    ctx->thread_count = thread_count;
     av_opt_set_int(ctx, "crf", crf, AV_OPT_SEARCH_CHILDREN);
-    av_opt_set(ctx, "preset", "faster", AV_OPT_SEARCH_CHILDREN);
+    av_opt_set(ctx, "preset", "veryfast", AV_OPT_SEARCH_CHILDREN);
     if (avcodec_open2(ctx, codec, nullptr) < 0) {
         avcodec_free_context(&ctx);
         return nullptr;
@@ -75,11 +75,11 @@ AVFormatContext* open_output_file(const std::string &out_path, const AVCodecCont
 }
 
 // Sets up a scaler to convert frames from input dimensions/format to output dimensions.
-SwsContext* open_scaler(AVCodecParameters* in_params, const int out_w, const int out_h) {
+SwsContext* open_scaler(AVCodecParameters* in_params, const int out_w, const int out_h, const int sws_flags) {
     return sws_getContext(
         in_params->width, in_params->height, static_cast<AVPixelFormat>(in_params->format),
         out_w, out_h, AV_PIX_FMT_YUV420P,
-        SWS_LANCZOS, nullptr, nullptr, nullptr
+        sws_flags, nullptr, nullptr, nullptr
     );
 }
 
@@ -95,7 +95,7 @@ void flush_encoder(AVCodecContext* enc_ctx, AVFormatContext* out_ctx, AVPacket* 
 }
 
 // The main re-encoding function.
-void encode_output(AVFormatContext* format_ctx, const int video_idx, const std::string& outdir, const int crf, const int max_w, const int duration_s, bool audio) {
+void encode_output(AVFormatContext* format_ctx, const int video_idx, const std::string& outdir, const int crf, const int max_w, const int duration_s, bool audio, const int thread_count, const AVCodecID codec_id, const int sws_flags) {
 
     if (video_idx < 0) return;
 
@@ -104,10 +104,10 @@ void encode_output(AVFormatContext* format_ctx, const int video_idx, const std::
     int new_h = (in_params->height * actual_w / in_params->width);
     new_h = (new_h % 2 == 0) ? new_h : new_h + 1;
 
-    AVCodecContext *decoder_ctx = open_decoder(format_ctx, video_idx);
+    AVCodecContext *decoder_ctx = open_decoder(format_ctx, video_idx, thread_count);
     if (!decoder_ctx) return;
 
-    AVCodecContext *encoder_ctx = open_encoder(actual_w, new_h, crf);
+    AVCodecContext *encoder_ctx = open_encoder(actual_w, new_h, crf, thread_count, codec_id);
     if (!encoder_ctx) {
         avcodec_free_context(&decoder_ctx);
         return;
@@ -124,7 +124,7 @@ void encode_output(AVFormatContext* format_ctx, const int video_idx, const std::
     if (audio) {
         audio_idx = av_find_best_stream(format_ctx, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
         if (audio_idx >= 0) {
-            audio_dec_ctx = open_decoder(format_ctx, audio_idx);
+            audio_dec_ctx = open_decoder(format_ctx, audio_idx, thread_count);
             if (!audio_dec_ctx) audio_idx = -1;
         }
 
@@ -170,7 +170,7 @@ void encode_output(AVFormatContext* format_ctx, const int video_idx, const std::
 
     const int audio_out_idx = audio_enc_ctx ? 1 : -1;
 
-    SwsContext *sws_ctx    = open_scaler(in_params, actual_w, new_h);
+    SwsContext *sws_ctx    = open_scaler(in_params, actual_w, new_h, sws_flags);
     AVPacket   *in_packet  = av_packet_alloc();
     AVFrame    *dec_frame  = av_frame_alloc();
     AVFrame    *scaled     = av_frame_alloc();

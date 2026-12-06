@@ -4,6 +4,7 @@ extern "C" {
 #include <libavutil/opt.h>
 }
 
+#include <algorithm>
 #include <chrono>
 #include <string>
 #include <thread>
@@ -69,7 +70,12 @@ int main(const int argc, char* argv[]) {
     avformat_close_input(&analyze_ctx);
     fprintf(stderr, "Complexity score=%.4f → CRF %d\n", complexity, crf);
 
-    fprintf(stderr, "Launching parallel encode threads\n");
+    // Divide CPU cores evenly across the two concurrent video encode threads.
+    // Without this each encoder claims all cores, tripling thread count and causing
+    // scheduler thrash that makes all three encoders slower than running sequentially.
+    const int hw_cores = static_cast<int>(std::thread::hardware_concurrency());
+    const int enc_threads = std::max(1, hw_cores / 2);
+    fprintf(stderr, "Launching parallel encode threads (enc_threads=%d each)\n", enc_threads);
 
     long long full_ms = 0, preview_ms = 0, frame_ms = 0;
 
@@ -77,7 +83,7 @@ int main(const int argc, char* argv[]) {
         fprintf(stderr, "Thread: full encode start\n");
         auto t0 = clk::now();
         encode_output(full_ctx, full_video_idx, outdir + std::string("/full.mp4"),
-                      /*crf=*/crf, /*max_w=*/1920, /*duration_s=*/-1, /*audio=*/true);
+                      /*crf=*/crf, /*max_w=*/1920, /*duration_s=*/-1, /*audio=*/true, /*thread_count=*/enc_threads);
         full_ms = std::chrono::duration_cast<std::chrono::milliseconds>(clk::now() - t0).count();
         fprintf(stderr, "Thread: full encode done\n");
     });
@@ -86,7 +92,8 @@ int main(const int argc, char* argv[]) {
         fprintf(stderr, "Thread: preview encode start\n");
         auto t0 = clk::now();
         encode_output(preview_ctx, preview_video_idx, outdir + std::string("/preview.mp4"),
-                      /*crf=*/std::min(crf + 2, 34), /*max_w=*/1280, /*duration_s=*/6, /*audio=*/false);
+                      /*crf=*/std::min(crf + 2, 34), /*max_w=*/1280, /*duration_s=*/6, /*audio=*/false, /*thread_count=*/enc_threads,
+                      /*codec_id=*/AV_CODEC_ID_H264, /*sws_flags=*/SWS_BILINEAR);
         preview_ms = std::chrono::duration_cast<std::chrono::milliseconds>(clk::now() - t0).count();
         fprintf(stderr, "Thread: preview encode done\n");
     });
