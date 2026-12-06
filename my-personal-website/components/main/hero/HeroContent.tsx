@@ -1,9 +1,10 @@
 "use client"
 import { motion } from "motion/react"
 import { slideInFromLeft, slideInFromRight, slideInFromTop } from '../utils/motion'
+import dynamic from "next/dynamic"
 import { MorphingText } from "@/components/ui/morphing-text"
 import { OrbitingCircles } from '@/components/ui/orbiting-circles';
-import StackIcon from "tech-stack-icons";
+const StackIcon = dynamic(() => import("./StackIconWrapper"), { ssr: false })
 import { AuroraText } from '@/components/ui/aurora-text';
 import Image from "next/image";
 import { DeviconCplusplus } from '../../icons/DeviconCplusplus'
@@ -60,13 +61,12 @@ const HeroContent = () => {
         </OrbitingCircles>
         <div className="z-[-1] relative w-75 h-75 md:w-135 md:h-136 rounded-full overflow-hidden">
           <Image
-            src="/api/portfolio_file?path=project_assets/hero.jpg"
+            src="/hero.jpg"
             alt="Celina Alzenor"
             fill
             sizes="(max-width: 768px) 300px, 540px"
             className="object-cover"
             priority
-            unoptimized
           />
         </div>
         <OrbitingCircles radius={200} iconSize={50} reverse path={false}>

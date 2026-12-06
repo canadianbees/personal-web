@@ -24,10 +24,10 @@ AVCodecContext* open_decoder(const AVFormatContext *format_ctx, const int stream
     return ctx;
 }
 
-// Opens an H.264 encoder with the given dimensions and quality setting.
+// Opens an H.265 (HEVC) encoder with the given dimensions and quality setting.
 AVCodecContext* open_encoder(const int width, const int height, const int crf) {
 
-    const AVCodec* codec = avcodec_find_encoder(AV_CODEC_ID_H264);
+    const AVCodec* codec = avcodec_find_encoder(AV_CODEC_ID_HEVC);
     if (!codec) {
         return nullptr;
     }
@@ -38,7 +38,7 @@ AVCodecContext* open_encoder(const int width, const int height, const int crf) {
     ctx->time_base    = (AVRational){1, 60};
     ctx->thread_count = 0;  // 0 = auto, use all available CPU cores
     av_opt_set_int(ctx, "crf", crf, AV_OPT_SEARCH_CHILDREN);
-    av_opt_set(ctx, "preset", "ultrafast", AV_OPT_SEARCH_CHILDREN);
+    av_opt_set(ctx, "preset", "faster", AV_OPT_SEARCH_CHILDREN);
     if (avcodec_open2(ctx, codec, nullptr) < 0) {
         avcodec_free_context(&ctx);
         return nullptr;
@@ -79,7 +79,7 @@ SwsContext* open_scaler(AVCodecParameters* in_params, const int out_w, const int
     return sws_getContext(
         in_params->width, in_params->height, static_cast<AVPixelFormat>(in_params->format),
         out_w, out_h, AV_PIX_FMT_YUV420P,
-        SWS_BILINEAR, nullptr, nullptr, nullptr
+        SWS_LANCZOS, nullptr, nullptr, nullptr
     );
 }
 
@@ -100,13 +100,14 @@ void encode_output(AVFormatContext* format_ctx, const int video_idx, const std::
     if (video_idx < 0) return;
 
     AVCodecParameters *in_params = format_ctx->streams[video_idx]->codecpar;
-    int new_h = (in_params->height * max_w / in_params->width);
+    int actual_w = std::min(max_w, in_params->width);
+    int new_h = (in_params->height * actual_w / in_params->width);
     new_h = (new_h % 2 == 0) ? new_h : new_h + 1;
 
     AVCodecContext *decoder_ctx = open_decoder(format_ctx, video_idx);
     if (!decoder_ctx) return;
 
-    AVCodecContext *encoder_ctx = open_encoder(max_w, new_h, crf);
+    AVCodecContext *encoder_ctx = open_encoder(actual_w, new_h, crf);
     if (!encoder_ctx) {
         avcodec_free_context(&decoder_ctx);
         return;
@@ -169,13 +170,13 @@ void encode_output(AVFormatContext* format_ctx, const int video_idx, const std::
 
     const int audio_out_idx = audio_enc_ctx ? 1 : -1;
 
-    SwsContext *sws_ctx    = open_scaler(in_params, max_w, new_h);
+    SwsContext *sws_ctx    = open_scaler(in_params, actual_w, new_h);
     AVPacket   *in_packet  = av_packet_alloc();
     AVFrame    *dec_frame  = av_frame_alloc();
     AVFrame    *scaled     = av_frame_alloc();
     AVPacket   *out_packet = av_packet_alloc();
 
-    scaled->width  = max_w;
+    scaled->width  = actual_w;
     scaled->height = new_h;
     scaled->format = AV_PIX_FMT_YUV420P;
     av_frame_get_buffer(scaled, 0);

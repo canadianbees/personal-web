@@ -152,14 +152,14 @@ async def process_and_store(raw: bytes, content_type: str, slug: str, event_id: 
                 record_complexity_score(timings["complexity_score"])
 
             reduct, before_kb, after_kb = calculate_reduction(raw, full)
-            record_compression("H264", before_kb, after_kb, reduct)
+            record_compression("H265", before_kb, after_kb, reduct)
 
             width, height = get_dimensions(thumb)
             ok = await handle_upload(event_id=event_id, full=full, thumb=thumb, slug=slug, upload_id=upload_id, for_video=True, preview=preview, width=width, height=height, size_kb=after_kb)
             if not ok:
                 raise RuntimeError("[process_and_store] error uploading video")
 
-            await record_conversion(upload_id=upload_id, asset_name=asset_name, source="compress_video", before_kb=before_kb, after_kb=after_kb, reduction_pct=reduct, codec="H264")
+            await record_conversion(upload_id=upload_id, asset_name=asset_name, source="compress_video", before_kb=before_kb, after_kb=after_kb, reduction_pct=reduct, codec="H265")
 
         else:
             with timed("image") as t:

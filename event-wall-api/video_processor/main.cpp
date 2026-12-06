@@ -77,7 +77,7 @@ int main(const int argc, char* argv[]) {
         fprintf(stderr, "Thread: full encode start\n");
         auto t0 = clk::now();
         encode_output(full_ctx, full_video_idx, outdir + std::string("/full.mp4"),
-                      /*crf=*/crf, /*max_w=*/1280, /*duration_s=*/-1, /*audio=*/true);
+                      /*crf=*/crf, /*max_w=*/1920, /*duration_s=*/-1, /*audio=*/true);
         full_ms = std::chrono::duration_cast<std::chrono::milliseconds>(clk::now() - t0).count();
         fprintf(stderr, "Thread: full encode done\n");
     });

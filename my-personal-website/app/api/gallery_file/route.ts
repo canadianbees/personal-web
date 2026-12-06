@@ -45,6 +45,7 @@ export async function GET(req: NextRequest) {
     }
 
     const optimized = await sharp(buffer)
+      .rotate()
       .resize({ width, withoutEnlargement: true })
       .webp({ quality: 80 })
       .toBuffer();

@@ -30,13 +30,14 @@ export async function GET() {
 
     const images = (listData.items ?? [])
       .filter((item: { name: string }) =>
-        /\.(jpe?g|png|gif|webp)$/i.test(item.name),
+        /\.(jpe?g|png|gif|webp)$/i.test(item.name) &&
+        !item.name.startsWith("project_assets/"),
       )
       .map((item: { name: string }) => {
         const fileName = item.name;
         return {
           id: fileName,
-          url: `/api/gallery_file?v=2&name=${encodeURIComponent(fileName)}`,
+          url: `/api/gallery/${encodeURIComponent(fileName)}`,
           title: fileName.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " "),
           subtitle: "Collection",
         };

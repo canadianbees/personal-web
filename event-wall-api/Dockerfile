@@ -6,6 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libavcodec-dev libavformat-dev libavutil-dev \
     libswscale-dev libswresample-dev \
     libopencv-dev \
+    libx265-dev \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src

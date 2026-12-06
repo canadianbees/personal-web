@@ -6,7 +6,9 @@
     "dev": "next dev & npx next-video sync -w",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "dev:webpack": "next dev --no-turbopack & npx next-video sync -w",
+    "generate-summary": "node scripts/generate-spotify-summary.mjs"
   },
   "dependencies": {
     "@cursorify/react": "^0.0.43",
