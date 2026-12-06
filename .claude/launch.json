@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "personal-website",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd /Volumes/1TB/Projects/personal-web/my-personal-website && npx next dev"],
+      "port": 3000,
+      "url": "http://localhost:3000"
+    }
+  ]
+}
