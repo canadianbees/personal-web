@@ -6,10 +6,12 @@ import type { EventRow } from "@/lib/types"
 
 interface Props {
   params: Promise<{ slug: string }>
+  searchParams: Promise<{ token?: string }>
 }
 
-export default async function WallPage({ params }: Props) {
+export default async function WallPage({ params, searchParams }: Props) {
   const { slug } = await params
+  const { token } = await searchParams
   const supabase = await createServerSupabaseClient()
 
   const { data: current } = await supabase.from("events").select("*").eq("slug", slug).single()
@@ -19,7 +21,7 @@ export default async function WallPage({ params }: Props) {
   return (
     <div className="relative min-h-screen bg-black">
       <EventSwitcher currentEvent={current as EventRow} />
-      <MosaicWall eventId={current.id} />
+      <MosaicWall eventId={current.id} token={token} />
     </div>
   )
 }

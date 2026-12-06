@@ -5,8 +5,10 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function eventFileUrl(path: string | null | undefined): string {
+export function eventFileUrl(path: string | null | undefined, token?: string | null): string {
   if (!path) return ""
   if (path.startsWith("http")) return path
-  return `/api/event_file?v=2&path=${encodeURIComponent(path)}`
+  const q = new URLSearchParams({ v: "2", path })
+  if (token) q.set("token", token)
+  return `/api/event_file?${q}`
 }

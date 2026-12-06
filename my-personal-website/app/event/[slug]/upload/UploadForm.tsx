@@ -6,6 +6,7 @@ interface Props {
   eventId: string
   eventName: string
   eventSlug: string
+  uploadToken: string
 }
 
 type UploadState = "idle" | "uploading" | "processing" | "done" | "error"
@@ -18,7 +19,7 @@ type JobStatus = {
 
 const MAX_FILES = 10
 
-export default function UploadForm({ eventId, eventName, eventSlug }: Props) {
+export default function UploadForm({ eventId, eventName, eventSlug, uploadToken }: Props) {
   const [files, setFiles] = useState<File[]>([])
   const [state, setState] = useState<UploadState>("idle")
   const [jobs, setJobs] = useState<JobStatus[]>([])
@@ -100,6 +101,7 @@ export default function UploadForm({ eventId, eventName, eventSlug }: Props) {
         body: JSON.stringify({
           event_slug: eventSlug,
           event_id: eventId,
+          upload_token: uploadToken,
           files: files.map((f) => ({ content_type: f.type || "application/octet-stream" })),
         }),
       })
@@ -132,7 +134,7 @@ export default function UploadForm({ eventId, eventName, eventSlug }: Props) {
         const processRes = await fetch(`/api/upload?action=batch-process`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ event_slug: eventSlug, event_id: eventId, files: processFiles }),
+          body: JSON.stringify({ event_slug: eventSlug, event_id: eventId, upload_token: uploadToken, files: processFiles }),
         })
         // eslint-disable-next-line @typescript-eslint/only-throw-error
         if (!processRes.ok) throw new Error(await processRes.text())

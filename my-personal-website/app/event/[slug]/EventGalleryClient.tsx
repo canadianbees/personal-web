@@ -6,9 +6,10 @@ import { eventFileUrl } from "@/lib/utils"
 
 interface Props {
   uploads: UploadRow[]
+  token?: string
 }
 
-export default function EventGalleryClient({ uploads }: Props) {
+export default function EventGalleryClient({ uploads, token }: Props) {
   const [selected, setSelected] = useState<UploadRow | null>(null)
 
   return (
@@ -21,7 +22,7 @@ export default function EventGalleryClient({ uploads }: Props) {
             onClick={() => setSelected(upload)}
           >
             <img
-              src={eventFileUrl(upload.thumb_url ?? upload.full_url)}
+              src={eventFileUrl(upload.thumb_url ?? upload.full_url, token)}
               alt=""
               className="w-full group-hover:opacity-80 transition"
             />
@@ -40,7 +41,7 @@ export default function EventGalleryClient({ uploads }: Props) {
       </div>
 
       {selected && (
-        <TileOverlay upload={selected} onClose={() => setSelected(null)} />
+        <TileOverlay upload={selected} token={token} onClose={() => setSelected(null)} />
       )}
     </>
   )

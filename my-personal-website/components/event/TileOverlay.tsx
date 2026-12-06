@@ -8,6 +8,7 @@ import { eventFileUrl } from "@/lib/utils"
 
 interface Props {
   upload: UploadRow
+  token?: string
   onClose: () => void
 }
 
@@ -20,7 +21,7 @@ type Particle = {
 
 const FALLBACK_COLORS = ["#ff5050", "#ffd93d", "#7c3cff", "#ff80ab", "#00e5ff"]
 
-export default function TileOverlay({ upload, onClose }: Props) {
+export default function TileOverlay({ upload, token, onClose }: Props) {
   const videoRef      = useRef<HTMLVideoElement>(null)
   const overlayRef    = useRef<HTMLDivElement>(null)
   const mediaPanelRef = useRef<HTMLDivElement>(null)
@@ -66,8 +67,10 @@ export default function TileOverlay({ upload, onClose }: Props) {
   // Same-origin stream proxy — no CORS restriction for Web Audio API
   useEffect(() => {
     if (upload.media_type !== "video" || !upload.full_url) return
-    setVideoSrc(`/api/event_file/stream?path=${encodeURIComponent(upload.full_url)}`)
-  }, [upload.id, upload.media_type, upload.full_url])
+    const q = new URLSearchParams({ path: upload.full_url })
+    if (token) q.set("token", token)
+    setVideoSrc(`/api/event_file/stream?${q}`)
+  }, [upload.id, upload.media_type, upload.full_url, token])
 
   // Size canvas to its container
   useEffect(() => {
@@ -344,7 +347,7 @@ export default function TileOverlay({ upload, onClose }: Props) {
             />
           ) : (
             <img
-              src={eventFileUrl(upload.full_url)}
+              src={eventFileUrl(upload.full_url, token)}
               alt=""
               className="max-h-[80vh] max-w-full rounded-xl object-contain"
             />

@@ -22,5 +22,5 @@ export default async function UploadPage({ params, searchParams }: Props) {
     notFound()
   }
 
-  return <UploadForm eventId={event.id} eventName={event.name} eventSlug={slug} />
+  return <UploadForm eventId={event.id} eventName={event.name} eventSlug={slug} uploadToken={token ?? event.upload_token} />
 }

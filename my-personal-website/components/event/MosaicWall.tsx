@@ -40,9 +40,9 @@ function buildRows(uploads: UploadRow[], viewportW: number, targetH: number): Ro
   return rows
 }
 
-interface Props { eventId: string }
+interface Props { eventId: string; token?: string }
 
-export default function MosaicWall({ eventId }: Props) {
+export default function MosaicWall({ eventId, token }: Props) {
   const [uploads,   setUploads]   = useState<UploadRow[]>([])
   const [counts,    setCounts]    = useState<Record<string, number>>({})
   const [selected,  setSelected]  = useState<UploadRow | null>(null)
@@ -118,19 +118,19 @@ export default function MosaicWall({ eventId }: Props) {
               >
                 {upload.media_type === "image" ? (
                   <img
-                    src={eventFileUrl(upload.thumb_url ?? upload.full_url)}
+                    src={eventFileUrl(upload.thumb_url ?? upload.full_url, token)}
                     alt=""
                     className="w-full h-full object-cover transition-[filter] duration-200 group-hover/tile:brightness-110"
                   />
                 ) : (
                   <div className="w-full h-full">
                     <img
-                      src={eventFileUrl(upload.thumb_url)}
+                      src={eventFileUrl(upload.thumb_url, token)}
                       alt=""
                       className="w-full h-full object-cover absolute inset-0 group-hover/tile:opacity-0 transition-opacity duration-200"
                     />
                     <video
-                      src={eventFileUrl(upload.preview_url ?? upload.full_url)}
+                      src={eventFileUrl(upload.preview_url ?? upload.full_url, token)}
                       autoPlay loop muted playsInline
                       className="w-full h-full object-cover opacity-0 group-hover/tile:opacity-100 transition-opacity duration-200"
                     />
@@ -162,7 +162,7 @@ export default function MosaicWall({ eventId }: Props) {
       </div>
 
       {selected && (
-        <TileOverlay upload={selected} onClose={() => setSelected(null)} />
+        <TileOverlay upload={selected} token={token} onClose={() => setSelected(null)} />
       )}
     </>
   )
