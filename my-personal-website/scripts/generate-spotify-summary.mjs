@@ -88,6 +88,12 @@ function processData(tracks) {
       appleMusicUrl: `https://music.apple.com/us/search?term=${encodeURIComponent(name)}`,
     }))
 
+  const MIN_CONCERT_HOURS = 1
+  const concertArtists = Object.entries(artistMs)
+    .filter(([, ms]) => ms > MIN_CONCERT_HOURS * 3600000)
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, ms]) => ({ name, hours: Math.round(ms / 3600000) }))
+
   const topTracks = Object.entries(trackPlays)
     .sort((a, b) => b[1].plays - a[1].plays)
     .slice(0, 10)
@@ -107,6 +113,7 @@ function processData(tracks) {
 
   return {
     topArtists,
+    concertArtists,
     topTracks,
     yearlyData,
     hourlyData,
@@ -166,6 +173,45 @@ function computeMonthlyObsessions(tracks) {
     })
 }
 
+// Manual fixes for artists whose Deezer search hits the wrong profile: { "Spotify name": "Deezer search term" }
+// A null value means "no photo" (the page falls back to initials).
+const DEEZER_OVERRIDES = {
+  "Q": null,
+  "LIL DUSTY G": null,
+  "Gustav Holst": null,
+  "Yung Machine": null,
+}
+
+async function attachArtistImages(artists) {
+  const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "")
+  for (const a of artists) {
+    if (a.name in DEEZER_OVERRIDES && DEEZER_OVERRIDES[a.name] === null) {
+      a.image = null
+      console.log(`  - ${a.name} → (no photo, override)`)
+      continue
+    }
+    const term = DEEZER_OVERRIDES[a.name] ?? a.name
+    try {
+      let json
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const res = await fetch(`https://api.deezer.com/search/artist?q=${encodeURIComponent(term)}&limit=5`)
+        json = await res.json()
+        if (!json.error) break
+        await new Promise(r => setTimeout(r, 2000))
+      }
+      const results = json.data ?? []
+      const exact = results.find(r => norm(r.name) === norm(term))
+      const match = exact ?? results[0]
+      a.image = match?.picture_big ?? null
+      console.log(`  ${exact ? "✓" : "?"} ${a.name} → ${match?.name ?? "NO MATCH"}`)
+    } catch (e) {
+      a.image = null
+      console.log(`  ✗ ${a.name} (${e.message})`)
+    }
+    await new Promise(r => setTimeout(r, 120))
+  }
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -210,7 +256,11 @@ async function main() {
   }
 
   console.log(`\nTotal entries: ${all.length}. Processing...`)
-  const summary = processData(all)
+  const { concertArtists, ...summary } = processData(all)
+  console.log(`\nFetching Deezer images for ${concertArtists.length} artists ("?" = no exact name match, check it)...`)
+  await attachArtistImages(concertArtists)
+  writeFileSync("public/concert_artists.json", JSON.stringify(concertArtists))
+  console.log(`✓ Written to public/concert_artists.json`)
   console.log(`Done. Top artist: ${summary.totalStats.topArtist}, ${summary.totalStats.totalPlays} plays across ${summary.totalStats.yearsActive} years.`)
 
   // Write to public/ so Next.js serves it as a static file

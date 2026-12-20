@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import Link from 'next/link'
 import { ProcessedData } from '../utils/types'
 
 const Header = ({ startYear, endYear, data }: { startYear: string, endYear: string, data: ProcessedData }) => {
@@ -16,6 +17,12 @@ const Header = ({ startYear, endYear, data }: { startYear: string, endYear: stri
             <p className="text-white/40 text-sm mt-2">
                 {data.totalStats.totalPlays.toLocaleString()} streams across {data.totalStats.yearsActive} years
             </p>
+            <Link
+                href="/concerts"
+                className="inline-block mt-10 px-4 py-1.5 rounded-full bg-yellow-300/10 border border-yellow-300/20 text-yellow-300 text-sm hover:bg-yellow-300/20 transition-all"
+            >
+                artists i&apos;ve seen live &rarr;
+            </Link>
         </motion.div>
     )
 }
